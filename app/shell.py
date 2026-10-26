@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import func, select
 
 from app import models
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 
 
 def build_namespace() -> dict[str, Any]:
@@ -18,13 +18,7 @@ def build_namespace() -> dict[str, Any]:
         "select": select,
         "func": func,
     }
-    namespace.update(
-        {
-            name: obj
-            for name, obj in vars(models).items()
-            if isinstance(obj, type) and obj.__module__ == models.__name__
-        }
-    )
+    namespace.update({name: getattr(models, name) for name in models.__all__})
     return namespace
 
 

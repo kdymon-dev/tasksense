@@ -5,7 +5,7 @@ from fastapi import Depends
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import settings
+from app.core.config import settings
 
 # SQLite connections are bound to one thread by default;
 # FastAPI runs sync endpoints in a thread pool.

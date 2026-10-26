@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Task, TaskStatus
+from app.tasks.models import Task, TaskStatus
 
 
 def test_creates_task(client: TestClient, session: Session) -> None:

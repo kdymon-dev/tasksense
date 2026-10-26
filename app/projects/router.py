@@ -3,9 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
-from app.database import SessionDep
-from app.models import Project, Task
-from app.schemas import ProjectCreate, ProjectRead, ProjectUpdate
+from app.core.database import SessionDep
+from app.projects.models import Project
+from app.projects.schemas import ProjectCreate, ProjectRead, ProjectUpdate
+from app.tasks.models import Task
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 

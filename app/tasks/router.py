@@ -3,9 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
-from app.database import SessionDep
-from app.models import Task, TaskStatus
-from app.schemas import TaskCreate, TaskRead, TaskUpdate
+from app.core.database import SessionDep
+from app.tasks.models import Task, TaskStatus
+from app.tasks.schemas import TaskCreate, TaskRead, TaskUpdate
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
