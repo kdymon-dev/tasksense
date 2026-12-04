@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.tasks.models import TaskStatus
 
@@ -22,6 +22,14 @@ class TaskUpdate(BaseModel):
     status: TaskStatus | None = None
     due_date: date | None = None
     project_id: int | None = None
+
+    @field_validator("title", "status")
+    @classmethod
+    def reject_null[T](cls, value: T | None) -> T:
+        """Omitting a field keeps it; an explicit null would violate the NOT NULL column."""
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
 
 
 class TaskRead(BaseModel):
