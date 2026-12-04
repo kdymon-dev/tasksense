@@ -1,12 +1,14 @@
 # TaskSense — guidelines for AI agents
 
-Task management REST API. Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, pytest, uv.
+Task management REST API. Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, PostgreSQL
+(psycopg 3), pytest, uv.
 
 ## Commands
 
 | Task | Command |
 |---|---|
 | Install / sync deps | `uv sync` |
+| Database (PostgreSQL) | `docker compose up -d --wait` — needed by the app and the tests |
 | Add a dependency | `uv add <pkg>` (dev: `uv add --dev <pkg>`) — never `pip install` |
 | Run the API | `uv run fastapi dev app/main.py` |
 | Shell (like tinker) | `uv run python -m app.shell` — or one-off: `uv run python -c "..."` |
@@ -77,7 +79,8 @@ to the domain's `service.py`.
 
 ## Tests
 
-- Feature tests through `client` (HTTP) with the per-test in-memory DB from `conftest.py`.
+- Feature tests through `client` (HTTP) against PostgreSQL (`tasksense_test`); each test runs in a
+  transaction rolled back afterwards (`conftest.py`). Sequences don't roll back — never assert ids.
   Unit tests for services without HTTP.
 - One test per behaviour, not per field. Arrange / act / assert separated by blank lines.
 - Test data in English. For validation errors assert the field (`detail[0]["loc"]`), not the message.
