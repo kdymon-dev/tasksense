@@ -86,6 +86,19 @@ def test_detaches_task_from_project(client: TestClient, session: Session) -> Non
     assert response.json()["project_id"] is None
 
 
+def test_rejects_missing_project_on_update(client: TestClient, session: Session) -> None:
+    task = Task(title="Draft")
+    session.add(task)
+    session.commit()
+
+    response = client.patch(f"/tasks/{task.id}", json={"title": "Renamed", "project_id": 999})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "project_id"]
+    session.refresh(task)
+    assert task.title == "Draft"
+
+
 def test_rejects_null_for_required_field_on_update(client: TestClient, session: Session) -> None:
     task = Task(title="Draft")
     session.add(task)
