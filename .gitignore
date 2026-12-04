@@ -12,3 +12,6 @@ tasks.db
 .env
 #IDE
 .idea/
+
+# Coverage
+.coverage

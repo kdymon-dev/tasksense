@@ -15,11 +15,21 @@ dev = [
     "mypy>=2.4.0",
     "pre-commit>=4.7.0",
     "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.2",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Applies only with `pytest --cov` (CI); plain `pytest -q` stays fast.
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+skip_covered = true
 
 [tool.ruff]
 line-length = 100
