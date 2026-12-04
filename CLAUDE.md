@@ -11,7 +11,9 @@ Task management REST API. Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Pydanti
 | Run the API | `uv run fastapi dev app/main.py` |
 | Shell (like tinker) | `uv run python -m app.shell` — or one-off: `uv run python -c "..."` |
 | Tests | `uv run pytest -q` (one test: `-k name`) |
+| Coverage (as in CI) | `uv run pytest -q --cov --cov-report=term-missing` — fails below 80% |
 | Types | `uv run mypy app tests` (strict) |
+| Vulnerabilities (as in CI) | `uv audit` — fix with `uv lock --upgrade-package <pkg>` |
 | Lint / format | `uv run ruff check --fix . && uv run ruff format .` |
 | New migration | `uv run alembic revision --autogenerate -m "..."` |
 | Migrate | `uv run alembic upgrade head` / `alembic check` (models vs migrations) |

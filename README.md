@@ -25,7 +25,18 @@ uv run pytest -q
 uv run mypy app tests
 uv run ruff check . && uv run ruff format --check .
 uv run alembic check
+uv run pytest -q --cov --cov-report=term-missing  # coverage, fails below 80%
+uv audit                                          # known vulnerabilities in uv.lock
 ```
+
+Ruff also limits function size and complexity (`C901`, `PLR0912/0913/0915`; thresholds in
+`pyproject.toml`).
+
+**CI** (`.github/workflows/ci.yml`) runs these checks on every pull request to `develop`/`main` and
+every push to them, as separate jobs: `lint`, `types`, `migrations`, `tests` (with coverage), `audit`.
+Dependencies are installed with `uv sync --locked`, so a `uv.lock` out of date with `pyproject.toml`
+fails the build. `audit` is blocking: a newly published vulnerability means bumping `uv.lock`
+(`uv lock --upgrade-package <pkg>`) before merging.
 
 ## Development
 
