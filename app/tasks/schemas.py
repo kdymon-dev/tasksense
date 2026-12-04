@@ -11,6 +11,7 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
     due_date: date | None = None
+    project_id: int | None = None
 
 
 class TaskUpdate(BaseModel):
@@ -20,6 +21,7 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     status: TaskStatus | None = None
     due_date: date | None = None
+    project_id: int | None = None
 
 
 class TaskRead(BaseModel):
@@ -33,3 +35,4 @@ class TaskRead(BaseModel):
     status: TaskStatus
     due_date: date | None
     created_at: datetime
+    project_id: int | None

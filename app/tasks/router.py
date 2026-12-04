@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app.core.database import SessionDep
+from app.projects import service as project_service
 from app.tasks.models import Task, TaskStatus
 from app.tasks.schemas import TaskCreate, TaskRead, TaskUpdate
 
@@ -15,6 +16,24 @@ def get_task_or_404(session: SessionDep, task_id: int) -> Task:
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Task not found")
     return task
+
+
+def ensure_project_exists(session: SessionDep, project_id: int | None) -> None:
+    if project_id is None:
+        return
+    try:
+        project_service.get_project(session, project_id)
+    except project_service.ProjectNotFoundError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            [
+                {
+                    "loc": ["body", "project_id"],
+                    "msg": "Project not found",
+                    "type": "project_not_found",
+                }
+            ],
+        ) from None
 
 
 @router.get("", response_model=list[TaskRead])
@@ -32,6 +51,7 @@ def list_tasks(
 
 @router.post("", response_model=TaskRead, status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskCreate, session: SessionDep) -> Task:
+    ensure_project_exists(session, payload.project_id)
     task = Task(**payload.model_dump())
     session.add(task)
     session.commit()
@@ -46,7 +66,9 @@ def get_task(task_id: int, session: SessionDep) -> Task:
 @router.patch("/{task_id}", response_model=TaskRead)
 def update_task(task_id: int, payload: TaskUpdate, session: SessionDep) -> Task:
     task = get_task_or_404(session, task_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    ensure_project_exists(session, changes.get("project_id"))
+    for field, value in changes.items():
         setattr(task, field, value)
     session.commit()
     return task
