@@ -6,17 +6,26 @@ Task management REST API built with FastAPI, SQLAlchemy 2.0, Alembic and Pydanti
 
 ```bash
 uv sync
+docker compose up -d --wait   # PostgreSQL 18 on localhost:5434
 uv run alembic upgrade head
 uv run fastapi dev app/main.py
 ```
 
 API docs: http://127.0.0.1:8000/docs
 
-Configuration via environment variables or `.env` (default: SQLite):
+The database is PostgreSQL (driver: psycopg 3). `compose.yaml` creates two databases: `tasksense`
+(the app) and `tasksense_test` (the test suite). The test database is created only on the first start
+of an empty volume; to recreate it, run `docker compose down -v`.
+
+Configuration via environment variables or `.env` (defaults match `compose.yaml`):
 
 ```
-DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/tasks
+DATABASE_URL=postgresql+psycopg://tasksense:tasksense@localhost:5434/tasksense
+TEST_DATABASE_URL=postgresql+psycopg://tasksense:tasksense@localhost:5434/tasksense_test
 ```
+
+Tests need the database running. The schema is created once per run from the models; each test runs
+in a transaction that is rolled back afterwards.
 
 ## Checks
 

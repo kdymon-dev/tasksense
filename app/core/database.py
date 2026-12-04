@@ -7,11 +7,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
 
-# SQLite connections are bound to one thread by default;
-# FastAPI runs sync endpoints in a thread pool.
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-
-engine = create_engine(settings.database_url, connect_args=connect_args)
+engine = create_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",

@@ -7,7 +7,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_name: str = "TaskSense"
-    database_url: str = "sqlite:///./tasks.db"
+    # Matches compose.yaml.
+    database_url: str = "postgresql+psycopg://tasksense:tasksense@localhost:5434/tasksense"
 
 
 settings = Settings()
