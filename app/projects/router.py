@@ -4,18 +4,18 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app.core.database import SessionDep
+from app.projects import service
 from app.projects.models import Project
 from app.projects.schemas import ProjectCreate, ProjectRead, ProjectUpdate
-from app.tasks.models import Task
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
 def get_project_or_404(session: SessionDep, project_id: int) -> Project:
-    project = session.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
-    return project
+    try:
+        return service.get_project(session, project_id)
+    except service.ProjectNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from None
 
 
 @router.get("", response_model=list[ProjectRead])
@@ -52,8 +52,9 @@ def update_project(project_id: int, payload: ProjectUpdate, session: SessionDep)
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(project_id: int, session: SessionDep) -> None:
-    has_tasks = session.scalar(select(Task.id).where(Task.project_id == project_id).limit(1))
-    if has_tasks is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Project has tasks")
-    session.delete(get_project_or_404(session, project_id))
-    session.commit()
+    try:
+        service.delete_project(session, project_id)
+    except service.ProjectNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from None
+    except service.ProjectHasTasksError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Project has tasks") from None
