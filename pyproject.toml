@@ -25,7 +25,19 @@ testpaths = ["tests"]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "N", "S", "PT", "RUF", "ASYNC", "FAST", "C4", "DTZ", "RET", "PTH"]
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "N", "S", "PT", "RUF", "ASYNC", "FAST", "C4", "DTZ", "RET", "PTH",
+    # Function size and complexity
+    "C901", "PLR0912", "PLR0913", "PLR0915",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6  # FastAPI endpoints with filter params outgrow the default 5
+max-branches = 12
+max-statements = 30
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]  # assert is the pytest way
