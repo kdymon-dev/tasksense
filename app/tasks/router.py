@@ -22,7 +22,7 @@ def ensure_project_exists(session: SessionDep, project_id: int | None) -> None:
     if project_id is None:
         return
     try:
-        project_service.get_project(session, project_id)
+        project_service.get_project(session, project_id, lock="share")
     except project_service.ProjectNotFoundError:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
