@@ -24,19 +24,29 @@ Fix what they report; never silence a rule with `# noqa` / `# type: ignore` with
 ```
 app/
   main.py          FastAPI app, router registration
-  config.py        Settings (pydantic-settings, env / .env)
-  database.py      engine, Base, get_session, SessionDep
-  models.py        SQLAlchemy models
-  schemas.py       Pydantic request/response models
-  routers/         HTTP layer, one module per resource
+  models.py        model registry (imported by Alembic and the shell)
   shell.py         interactive shell
+  core/            shared infrastructure
+    config.py      Settings (pydantic-settings, env / .env)
+    database.py    engine, Base (naming convention), get_session, SessionDep
+  <domain>/        one package per domain: projects/, tasks/
+    models.py      SQLAlchemy models
+    schemas.py     Pydantic request/response models
+    service.py     business logic (when there is any beyond CRUD)
+    router.py      HTTP layer: parse input → call service → return
 migrations/        Alembic
 tests/             pytest; conftest.py holds the session/client fixtures
 ```
 
-When a resource gains business logic beyond plain CRUD, move it to `app/services/<resource>.py`
-and keep routers thin (parse input → call service → return). Grow into per-domain packages
-(`app/tasks/{models,schemas,service,router}.py`) only when there are several resources.
+Package-by-feature, as in Netflix Dispatch. Keep routers thin; logic beyond plain CRUD goes
+to the domain's `service.py`.
+
+- **New model:** add it to `app/models.py`, otherwise Alembic won't see it (autogenerate would
+  even propose dropping its table).
+- **Cross-domain relationships:** import the other domain's model under `if TYPE_CHECKING:`
+  and quote the annotation (`Mapped["Project | None"]`) to avoid circular imports.
+- **Imports:** from the owning domain (`from app.tasks.models import Task`); the registry is
+  for Alembic and the shell only.
 
 ## Conventions
 

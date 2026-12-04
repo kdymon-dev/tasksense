@@ -1,26 +1,6 @@
-from datetime import UTC, date, datetime
-from enum import StrEnum
+"""Model registry: importing this module registers every model on Base.metadata."""
 
-from sqlalchemy import DateTime, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from app.projects.models import Project
+from app.tasks.models import Task, TaskStatus
 
-from app.database import Base
-
-
-class TaskStatus(StrEnum):
-    TODO = "todo"
-    IN_PROGRESS = "in_progress"
-    DONE = "done"
-
-
-class Task(Base):
-    __tablename__ = "tasks"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    title: Mapped[str] = mapped_column(String(200))
-    description: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[TaskStatus] = mapped_column(String(20), default=TaskStatus.TODO, index=True)
-    due_date: Mapped[date | None]
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC)
-    )
+__all__ = ["Project", "Task", "TaskStatus"]
