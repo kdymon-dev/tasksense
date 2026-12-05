@@ -6,7 +6,8 @@ Task management REST API built with FastAPI, SQLAlchemy 2.0, Alembic and Pydanti
 
 ```bash
 uv sync
-docker compose up -d --wait   # PostgreSQL 18 on localhost:5434
+cp .env.example .env          # then set JWT_SECRET_KEY: openssl rand -hex 32
+docker compose up -d --wait   # PostgreSQL 18 on localhost:5434, Redis 8 on localhost:6381
 uv run alembic upgrade head
 uv run fastapi dev app/main.py
 ```
@@ -17,14 +18,36 @@ The database is PostgreSQL (driver: psycopg 3). `compose.yaml` creates two datab
 (the app) and `tasksense_test` (the test suite). The test database is created only on the first start
 of an empty volume; to recreate it, run `docker compose down -v`.
 
-Configuration via environment variables or `.env` (defaults match `compose.yaml`):
+Configuration via environment variables or `.env` (defaults match `compose.yaml`; see `.env.example`):
 
 ```
 DATABASE_URL=postgresql+psycopg://tasksense:tasksense@localhost:5434/tasksense
 TEST_DATABASE_URL=postgresql+psycopg://tasksense:tasksense@localhost:5434/tasksense_test
+JWT_SECRET_KEY=...            # required, at least 32 characters; no default
+RATE_LIMIT_STORAGE_URI=redis://localhost:6381/0
 ```
 
-Tests need the database running. The schema is created once per run from the models; each test runs
+### Authentication
+
+Projects and tasks are private: every endpoint except `/health` and `/auth/*` needs an access token,
+and each user sees only their own data.
+
+- `POST /auth/register` creates an account (`{email, password}`).
+- `POST /auth/token` logs in (OAuth2 password form: `username` = e-mail) and returns a short-lived
+  access token (JWT, 15 min) and a refresh token (30 days, renewed on each refresh; a session ends
+  90 days after login at the latest).
+- `POST /auth/refresh` exchanges a refresh token for a new pair; each refresh token works once.
+  Reusing one ends the whole session.
+- `POST /auth/logout` ends the session of a refresh token. Its access token stays valid until it
+  expires.
+
+In Swagger UI, use **Authorize** and log in with your e-mail and password.
+
+Registration, login and refresh are rate limited per client IP (429 with `Retry-After`). Counters
+live in Redis; if Redis is down, each worker counts in memory. Behind a reverse proxy, run uvicorn with
+`--proxy-headers --forwarded-allow-ips=<proxy address>`, otherwise all clients share the proxy's limit.
+
+Tests need the database running (not Redis: they count rate limits in memory). The schema is created once per run from the models; each test runs
 in a transaction that is rolled back afterwards.
 
 ## Checks

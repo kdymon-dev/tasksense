@@ -8,7 +8,7 @@ Task management REST API. Python 3.13, FastAPI, SQLAlchemy 2.0, Alembic, Pydanti
 | Task | Command |
 |---|---|
 | Install / sync deps | `uv sync` |
-| Database (PostgreSQL) | `docker compose up -d --wait` — needed by the app and the tests |
+| PostgreSQL + Redis | `docker compose up -d --wait` — PostgreSQL is needed by the app and the tests; Redis (rate limits) only by the app |
 | Add a dependency | `uv add <pkg>` (dev: `uv add --dev <pkg>`) — never `pip install` |
 | Run the API | `uv run fastapi dev app/main.py` |
 | Shell (like tinker) | `uv run python -m app.shell` — or one-off: `uv run python -c "..."` |
@@ -33,7 +33,8 @@ app/
   core/            shared infrastructure
     config.py      Settings (pydantic-settings, env / .env)
     database.py    engine, Base (naming convention), get_session, SessionDep
-  <domain>/        one package per domain: projects/, tasks/
+    rate_limit.py  slowapi limiter (Redis, in-memory fallback), 429 handler
+  <domain>/        one package per domain: auth/, projects/, tasks/
     models.py      SQLAlchemy models
     schemas.py     Pydantic request/response models
     service.py     business logic (when there is any beyond CRUD)
@@ -49,6 +50,9 @@ to the domain's `service.py`.
   even propose dropping its table).
 - **Cross-domain relationships:** import the other domain's model under `if TYPE_CHECKING:`
   and quote the annotation (`Mapped["Project | None"]`) to avoid circular imports.
+- **Private data:** projects and tasks belong to a user (`owner_id`). Every endpoint on user data
+  takes `CurrentUserDep` (`app/auth/dependencies.py`) and filters by `owner_id`; another user's
+  record is a 404, never a 403.
 - **Imports:** from the owning domain (`from app.tasks.models import Task`); the registry is
   for Alembic and the shell only.
 
@@ -79,7 +83,8 @@ to the domain's `service.py`.
 
 ## Tests
 
-- Feature tests through `client` (HTTP) against PostgreSQL (`tasksense_test`); each test runs in a
+- Feature tests through `client` (HTTP, logged in as the `user` fixture; `anonymous_client` has no
+  token, `other_user` owns data the client must not see) against PostgreSQL (`tasksense_test`); each test runs in a
   transaction rolled back afterwards (`conftest.py`). Sequences don't roll back — never assert ids.
   Unit tests for services without HTTP.
 - One test per behaviour, not per field. Arrange / act / assert separated by blank lines.
