@@ -18,5 +18,17 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:8-alpine
+    ports:
+      # 6381 on the host: 6379 and 6380 are taken by other local Redis instances.
+      - "6381:6379"
+    # No volume: rate limit counters don't need to survive a restart.
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres-data:

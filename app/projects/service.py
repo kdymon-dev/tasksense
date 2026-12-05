@@ -24,25 +24,29 @@ class ProjectHasTasksError(Exception):
 # before writing `tasks.project_id` (shared locks don't block each other). Each path takes only
 # this one lock, so there is no lock order to keep. Without it, the losing request hit the FK
 # and failed with a 500.
-LOCK_MODES: dict[Literal["share", "update"], bool | dict[str, bool]] = {
-    "share": {"read": True},
-    "update": True,
-}
-
-
 def get_project(
-    session: Session, project_id: int, *, lock: Literal["share", "update"] | None = None
+    session: Session,
+    project_id: int,
+    *,
+    owner_id: int,
+    lock: Literal["share", "update"] | None = None,
 ) -> Project:
-    project = session.get(
-        Project, project_id, with_for_update=LOCK_MODES[lock] if lock is not None else None
-    )
+    """Another user's project is reported as not found."""
+    query = select(Project).where(Project.id == project_id, Project.owner_id == owner_id)
+    if lock is not None:
+        # populate_existing: re-read the row after waiting for the lock.
+        query = query.with_for_update(read=lock == "share").execution_options(
+            populate_existing=True
+        )
+    project = session.scalar(query)
     if project is None:
         raise ProjectNotFoundError(project_id)
     return project
 
 
-def delete_project(session: Session, project_id: int) -> None:
-    project = get_project(session, project_id, lock="update")
+def delete_project(session: Session, project_id: int, *, owner_id: int) -> None:
+    # Counts every task of the project: tasks can only be assigned to their owner's projects.
+    project = get_project(session, project_id, owner_id=owner_id, lock="update")
     has_tasks = session.scalar(select(Task.id).where(Task.project_id == project_id).limit(1))
     if has_tasks is not None:
         raise ProjectHasTasksError(project_id)

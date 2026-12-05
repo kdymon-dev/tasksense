@@ -6,8 +6,12 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi[standard]>=0.161.1",
+    "limits[redis]>=5.8.0",
     "psycopg[binary]>=3.3.9",
+    "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.1",
+    "pyjwt>=2.15.1",
+    "slowapi>=0.1.10",
     "sqlalchemy>=2.1.6",
 ]
 
@@ -55,7 +59,7 @@ max-branches = 12
 max-statements = 30
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]  # assert is the pytest way
+"tests/**" = ["S101", "S105", "S106"]  # assert is the pytest way; test secrets and passwords are fixtures
 ".claude/hooks/**" = ["S603"]  # fixed argv to our own dev tools, no shell
 
 [tool.mypy]
